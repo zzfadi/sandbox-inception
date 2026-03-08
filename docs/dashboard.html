@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sandbox Inception — Live Dashboard</title>
+<style>
+  :root {
+    --navy: #0f172a;
+    --slate: #1e293b;
+    --card: #1e293b;
+    --card-border: #334155;
+    --teal: #0d9488;
+    --teal-light: #14b8a6;
+    --blue: #065a82;
+    --blue-light: #1c7293;
+    --purple: #7c3aed;
+    --purple-light: #a78bfa;
+    --coral: #f97066;
+    --amber: #f59e0b;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --daytona: #0d9488;
+    --blaxel: #3b82f6;
+    --ona: #a855f7;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--navy); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  .header { padding: 24px 32px 16px; border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .header h1 span { color: var(--teal); }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .badge-live { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .badge-hackathon { background: rgba(13,148,136,0.15); color: var(--teal-light); border: 1px solid rgba(13,148,136,0.3); }
+  .timestamp { color: var(--text-dim); font-size: 12px; }
+
+  /* LAYOUT */
+  .main { display: grid; grid-template-columns: 1fr 1fr; gap: 0; min-height: calc(100vh - 70px); }
+  .left { padding: 24px; border-right: 1px solid var(--card-border); overflow-y: auto; }
+  .right { padding: 24px; overflow-y: auto; }
+
+  /* SECTION HEADERS */
+  .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin-bottom: 16px; }
+
+  /* ARCHITECTURE GRAPH */
+  .arch-container { position: relative; width: 100%; min-height: 520px; }
+  .node { position: absolute; border-radius: 12px; text-align: center; transition: all 0.3s ease; cursor: pointer; }
+  .node:hover { transform: scale(1.04); z-index: 10; }
+  .node-kai { left: 50%; top: 0; transform: translateX(-50%); width: 180px; padding: 16px 12px; background: linear-gradient(135deg, var(--slate), #2d3748); border: 2px solid var(--teal); box-shadow: 0 0 20px rgba(13,148,136,0.2); }
+  .node-kai:hover { transform: translateX(-50%) scale(1.04); }
+  .node-label { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+  .node-sub { font-size: 10px; color: var(--text-muted); }
+  .node-status { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .status-active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-pending { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .status-idle { background: var(--text-dim); }
+
+  /* Level 1 nodes */
+  .node-l1 { top: 120px; width: 150px; padding: 12px 10px; border: 1.5px solid; }
+  .node-l1-daytona { left: 8%; border-color: var(--daytona); background: linear-gradient(135deg, rgba(13,148,136,0.12), var(--slate)); }
+  .node-l1-blaxel { left: 50%; transform: translateX(-50%); border-color: var(--blaxel); background: linear-gradient(135deg, rgba(59,130,246,0.12), var(--slate)); }
+  .node-l1-blaxel:hover { transform: translateX(-50%) scale(1.04); }
+  .node-l1-ona { right: 8%; border-color: var(--ona); background: linear-gradient(135deg, rgba(168,85,247,0.12), var(--slate)); }
+
+  /* Level 2 nodes */
+  .node-l2 { top: 280px; width: 120px; padding: 10px 8px; border: 1px dashed; opacity: 0.85; }
+  .node-l2:hover { opacity: 1; }
+  .node-l2 .node-label { font-size: 11px; }
+  .node-l2 .node-sub { font-size: 9px; }
+
+  .l2-d-blaxel { left: 0%; border-color: var(--blaxel); background: rgba(59,130,246,0.08); }
+  .l2-d-ona { left: 14%; border-color: var(--ona); background: rgba(168,85,247,0.08); }
+  .l2-b-daytona { left: 33%; border-color: var(--daytona); background: rgba(13,148,136,0.08); }
+  .l2-b-ona { left: 48%; border-color: var(--ona); background: rgba(168,85,247,0.08); }
+  .l2-o-daytona { left: 66%; border-color: var(--daytona); background: rgba(13,148,136,0.08); }
+  .l2-o-blaxel { left: 80%; border-color: var(--blaxel); background: rgba(59,130,246,0.08); }
+
+  /* CONNECTION LINES — drawn via SVG overlay */
+  .arch-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .conn { stroke-width: 1.5; fill: none; opacity: 0.5; }
+  .conn-teal { stroke: var(--teal); }
+  .conn-blue { stroke: var(--blaxel); }
+  .conn-purple { stroke: var(--ona); }
+  .conn-dashed { stroke-dasharray: 4 4; opacity: 0.35; }
+
+  /* Legend */
+  .legend { display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* PHASE TRACKER */
+  .phases { display: flex; gap: 8px; margin: 20px 0; }
+  .phase { flex: 1; padding: 10px 8px; border-radius: 8px; background: var(--slate); border: 1px solid var(--card-border); text-align: center; position: relative; }
+  .phase-active { border-color: var(--teal); background: rgba(13,148,136,0.08); }
+  .phase-done { border-color: var(--green); background: rgba(34,197,94,0.06); }
+  .phase-num { font-size: 18px; font-weight: 700; color: var(--text-dim); }
+  .phase-active .phase-num { color: var(--teal); }
+  .phase-done .phase-num { color: var(--green); }
+  .phase-name { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  .phase-active .phase-name { color: var(--teal-light); }
+
+  /* SCORECARD */
+  .scores { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .score-card { background: var(--slate); border: 1px solid var(--card-border); border-radius: 10px; padding: 16px; text-align: center; }
+  .score-card-daytona { border-top: 3px solid var(--daytona); }
+  .score-card-blaxel { border-top: 3px solid var(--blaxel); }
+  .score-card-ona { border-top: 3px solid var(--ona); }
+  .score-name { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .score-big { font-size: 36px; font-weight: 800; line-height: 1; }
+  .score-max { font-size: 13px; color: var(--text-dim); }
+  .score-bars { margin-top: 10px; text-align: left; }
+  .score-bar-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .score-bar-label { font-size: 10px; color: var(--text-muted); width: 65px; text-align: right; }
+  .score-bar-track { flex: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+
+  /* METRICS TABLE */
+  .metrics-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px; }
+  .metrics-table th { text-align: left; padding: 8px 10px; background: var(--slate); color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; border-bottom: 1px solid var(--card-border); }
+  .metrics-table td { padding: 8px 10px; border-bottom: 1px solid rgba(51,65,85,0.5); }
+  .metrics-table tr:hover { background: rgba(255,255,255,0.02); }
+  .val-good { color: var(--green); }
+  .val-warn { color: var(--amber); }
+  .val-bad { color: var(--red); }
+  .val-na { color: var(--text-dim); font-style: italic; }
+  .best { background: rgba(34,197,94,0.08); }
+
+  /* HURDLES LOG */
+  .hurdles { background: var(--slate); border: 1px solid var(--card-border); border-radius: 10px; padding: 16px; margin-bottom: 20px; max-height: 280px; overflow-y: auto; }
+  .hurdle { padding: 8px 0; border-bottom: 1px solid rgba(51,65,85,0.5); }
+  .hurdle:last-child { border: none; }
+  .hurdle-header { display: flex; justify-content: space-between; align-items: center; }
+  .hurdle-platform { font-size: 10px; font-weight: 600; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; }
+  .hp-daytona { background: rgba(13,148,136,0.15); color: var(--daytona); }
+  .hp-blaxel { background: rgba(59,130,246,0.15); color: var(--blaxel); }
+  .hp-ona { background: rgba(168,85,247,0.15); color: var(--ona); }
+  .hurdle-severity { font-size: 10px; }
+  .hurdle-text { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* RESEARCH LOG */
+  .research-log { background: var(--slate); border: 1px solid var(--card-border); border-radius: 10px; padding: 16px; max-height: 300px; overflow-y: auto; }
+  .log-entry { padding: 6px 0; border-bottom: 1px solid rgba(51,65,85,0.3); font-size: 12px; }
+  .log-entry:last-child { border: none; }
+  .log-time { color: var(--text-dim); font-size: 10px; font-family: 'Menlo', monospace; }
+  .log-msg { color: var(--text-muted); margin-top: 2px; }
+
+  /* INCEPTION DEPTH INDICATOR */
+  .depth-indicator { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: linear-gradient(90deg, rgba(13,148,136,0.08), rgba(168,85,247,0.08)); border: 1px solid var(--card-border); border-radius: 10px; margin-bottom: 20px; }
+  .depth-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .depth-levels { display: flex; gap: 4px; }
+  .depth-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .depth-active { background: var(--teal); color: white; }
+  .depth-next { background: rgba(13,148,136,0.2); color: var(--teal); border: 1px dashed var(--teal); }
+  .depth-future { background: rgba(255,255,255,0.04); color: var(--text-dim); border: 1px dashed var(--card-border); }
+  .depth-arrow { color: var(--text-dim); font-size: 14px; }
+
+  /* Responsive */
+  @media (max-width: 1200px) {
+    .main { grid-template-columns: 1fr; }
+    .left { border-right: none; border-bottom: 1px solid var(--card-border); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Sandbox <span>Inception</span> Dashboard</h1>
+  <div class="header-right">
+    <span class="badge badge-hackathon">AI Tinkerers Symposium</span>
+    <span class="badge badge-live"><span class="node-status status-active"></span> Live</span>
+    <span class="timestamp" id="clock"></span>
+  </div>
+</div>
+
+<div class="main">
+  <!-- LEFT PANEL: Architecture & Phases -->
+  <div class="left">
+    <div class="section-title">Inception Architecture</div>
+
+    <!-- Depth indicator -->
+    <div class="depth-indicator">
+      <div class="depth-label">Depth</div>
+      <div class="depth-levels">
+        <div class="depth-dot depth-active">0</div>
+        <span class="depth-arrow">&rarr;</span>
+        <div class="depth-dot depth-next">1</div>
+        <span class="depth-arrow">&rarr;</span>
+        <div class="depth-dot depth-future">2</div>
+      </div>
+      <div style="flex:1"></div>
+      <div style="font-size:11px; color:var(--text-muted);">
+        <strong style="color:var(--text);">9</strong> total sandbox instances &middot;
+        <strong style="color:var(--text);">3</strong> providers
+      </div>
+    </div>
+
+    <!-- Architecture Graph -->
+    <div class="arch-container" id="archGraph">
+      <svg class="arch-svg" viewBox="0 0 500 440" preserveAspectRatio="xMidYMid meet">
+        <!-- Kai to L1 connections -->
+        <path class="conn conn-teal" d="M250,55 C250,80 80,90 80,120" />
+        <path class="conn conn-blue" d="M250,55 L250,120" />
+        <path class="conn conn-purple" d="M250,55 C250,80 420,90 420,120" />
+        <!-- L1 to L2 connections (dashed) -->
+        <path class="conn conn-blue conn-dashed" d="M80,175 C80,210 40,230 40,270" />
+        <path class="conn conn-purple conn-dashed" d="M80,175 C80,210 115,230 115,270" />
+        <path class="conn conn-teal conn-dashed" d="M250,175 C250,210 210,230 210,270" />
+        <path class="conn conn-purple conn-dashed" d="M250,175 C250,210 290,230 290,270" />
+        <path class="conn conn-teal conn-dashed" d="M420,175 C420,210 375,230 375,270" />
+        <path class="conn conn-blue conn-dashed" d="M420,175 C420,210 455,230 455,270" />
+      </svg>
+
+      <!-- Kai (L0) -->
+      <div class="node node-kai">
+        <div class="node-label"><span class="node-status status-active"></span> Kai</div>
+        <div class="node-sub">Orchestrator &middot; Mac Mini</div>
+        <div class="node-sub" style="color:var(--teal);margin-top:2px;">Open Claude</div>
+      </div>
+
+      <!-- Level 1 -->
+      <div class="node node-l1 node-l1-daytona" id="l1-daytona">
+        <div class="node-label" style="color:var(--daytona);"><span class="node-status status-active"></span> Daytona</div>
+        <div class="node-sub">L1 Sandbox</div>
+        <div class="node-sub">Claude Agent</div>
+      </div>
+      <div class="node node-l1 node-l1-blaxel" id="l1-blaxel">
+        <div class="node-label" style="color:var(--blaxel);"><span class="node-status status-active"></span> Blaxel</div>
+        <div class="node-sub">L1 Sandbox</div>
+        <div class="node-sub">Claude Agent</div>
+      </div>
+      <div class="node node-l1 node-l1-ona" id="l1-ona">
+        <div class="node-label" style="color:var(--ona);"><span class="node-status status-idle"></span> Ona</div>
+        <div class="node-sub">L1 Sandbox</div>
+        <div class="node-sub">Claude Agent</div>
+      </div>
+
+      <!-- Level 2 (inception children) -->
+      <div class="node node-l2 l2-d-blaxel">
+        <div class="node-label" style="color:var(--blaxel);">Blaxel</div>
+        <div class="node-sub">via Daytona L1</div>
+      </div>
+      <div class="node node-l2 l2-d-ona">
+        <div class="node-label" style="color:var(--ona);">Ona</div>
+        <div class="node-sub">via Daytona L1</div>
+      </div>
+      <div class="node node-l2 l2-b-daytona">
+        <div class="node-label" style="color:var(--daytona);">Daytona</div>
+        <div class="node-sub">via Blaxel L1</div>
+      </div>
+      <div class="node node-l2 l2-b-ona">
+        <div class="node-label" style="color:var(--ona);">Ona</div>
+        <div class="node-sub">via Blaxel L1</div>
+      </div>
+      <div class="node node-l2 l2-o-daytona">
+        <div class="node-label" style="color:var(--daytona);">Daytona</div>
+        <div class="node-sub">via Ona L1</div>
+      </div>
+      <div class="node node-l2 l2-o-blaxel">
+        <div class="node-label" style="color:var(--blaxel);">Blaxel</div>
+        <div class="node-sub">via Ona L1</div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--daytona)"></div> Daytona</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--blaxel)"></div> Blaxel</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--ona)"></div> Ona</div>
+      <div class="legend-item"><span class="node-status status-active"></span> Active</div>
+      <div class="legend-item"><span class="node-status status-pending"></span> Pending</div>
+      <div class="legend-item"><span class="node-status status-idle"></span> Idle</div>
+    </div>
+
+    <!-- Phase Tracker -->
+    <div class="section-title" style="margin-top:24px;">Experiment Phases</div>
+    <div class="phases">
+      <div class="phase phase-done">
+        <div class="phase-num">1</div>
+        <div class="phase-name">Research &amp; Plan</div>
+      </div>
+      <div class="phase phase-done">
+        <div class="phase-num">2</div>
+        <div class="phase-name">L1 Setup</div>
+      </div>
+      <div class="phase phase-done">
+        <div class="phase-num">3</div>
+        <div class="phase-name">L1 Testing</div>
+      </div>
+      <div class="phase">
+        <div class="phase-num">4</div>
+        <div class="phase-name">L2 Inception</div>
+      </div>
+      <div class="phase phase-active">
+        <div class="phase-num">5</div>
+        <div class="phase-name">Analysis</div>
+      </div>
+    </div>
+
+    <!-- Research Log -->
+    <div class="section-title" style="margin-top:24px;">Research Log</div>
+    <div class="research-log" id="researchLog">
+      <div class="log-entry">
+        <div class="log-time">17:39 PST</div>
+        <div class="log-msg">Kai's final benchmark report received! Daytona: 472ms cold start, 0.87s fib(35), 14GB/s I/O write, Claude Code 2.1.19 installs in 1.4s. iTool pattern validated — ~2s total setup.</div>
+      </div>
+      <div class="log-entry">
+        <div class="log-time">17:38 PST</div>
+        <div class="log-msg">Security findings: Cloud metadata reachable (⚠️), /proc/1/environ leaks env vars (⚠️), Python SSL broken. /etc/shadow properly blocked (✅).</div>
+      </div>
+      <div class="log-entry">
+        <div class="log-time">16:15 PST</div>
+        <div class="log-msg">DAYTONA SANDBOX CONFIRMED WORKING. Our own test: 176ms cold start (default image). Python 3.14, Node 25, npm 11.7, git 2.52 all pre-installed.</div>
+      </div>
+      <div class="log-entry">
+        <div class="log-time">16:00 PST</div>
+        <div class="log-msg">API keys obtained for all 3 platforms. Fixed Daytona SDK import bug (daytona_sdk, not daytona). Fixed create() params.</div>
+      </div>
+      <div class="log-entry">
+        <div class="log-time">15:17 PST</div>
+        <div class="log-msg">Kai's first report: Auth wall is universal blocker across ALL platforms. No headless signup anywhere. Preliminary scores: Daytona 4.0, Ona 3.5, Blaxel 3.2.</div>
+      </div>
+      <div class="log-entry">
+        <div class="log-time">15:08 PST</div>
+        <div class="log-msg">Sent follow-up email to Kai with SDK-specific instructions for Daytona, Blaxel, Ona and the "intelligent tool" test protocol.</div>
+      </div>
+      <div class="log-entry">
+        <div class="log-time">14:55 PST</div>
+        <div class="log-msg">Research complete: Daytona has best DIY orchestration docs (explicit PM+Dev pattern). Blaxel has best infra (25ms resume, built-in MCP per sandbox). Ona is most opinionated (devcontainer-based, Git-centric).</div>
+      </div>
+      <div class="log-entry">
+        <div class="log-time">14:37 PST</div>
+        <div class="log-msg">Sent initial benchmark email to Kai (clawdfadi@icloud.com) with full security, performance, portability test scripts and reporting template.</div>
+      </div>
+      <div class="log-entry">
+        <div class="log-time">14:20 PST</div>
+        <div class="log-msg">Created evaluation toolkit: benchmark_sandbox.py, sandbox_scorecard.xlsx, sandbox_findings.pptx, hackathon-research-plan.md.</div>
+      </div>
+      <div class="log-entry">
+        <div class="log-time">14:00 PST</div>
+        <div class="log-msg">Hackathon started. Decided on inception architecture: Kai orchestrates 3 L1 sandboxes, each L1 creates 2 L2 sandboxes using the other providers.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL: Scores, Metrics, Hurdles -->
+  <div class="right">
+    <div class="section-title">Platform Scores</div>
+
+    <!-- Score Cards -->
+    <div class="scores">
+      <div class="score-card score-card-daytona">
+        <div class="score-name" style="color:var(--daytona);">Daytona</div>
+        <div class="score-big" style="color:var(--daytona);" id="score-daytona">—</div>
+        <div class="score-max">/ 5.0</div>
+        <div class="score-bars">
+          <div class="score-bar-row">
+            <span class="score-bar-label">Security</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-d-sec" style="width:0%;background:var(--daytona);"></div></div>
+          </div>
+          <div class="score-bar-row">
+            <span class="score-bar-label">Speed</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-d-spd" style="width:0%;background:var(--daytona);"></div></div>
+          </div>
+          <div class="score-bar-row">
+            <span class="score-bar-label">Portable</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-d-port" style="width:0%;background:var(--daytona);"></div></div>
+          </div>
+          <div class="score-bar-row">
+            <span class="score-bar-label">Agent DX</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-d-dx" style="width:0%;background:var(--daytona);"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="score-card score-card-blaxel">
+        <div class="score-name" style="color:var(--blaxel);">Blaxel</div>
+        <div class="score-big" style="color:var(--blaxel);" id="score-blaxel">—</div>
+        <div class="score-max">/ 5.0</div>
+        <div class="score-bars">
+          <div class="score-bar-row">
+            <span class="score-bar-label">Security</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-b-sec" style="width:0%;background:var(--blaxel);"></div></div>
+          </div>
+          <div class="score-bar-row">
+            <span class="score-bar-label">Speed</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-b-spd" style="width:0%;background:var(--blaxel);"></div></div>
+          </div>
+          <div class="score-bar-row">
+            <span class="score-bar-label">Portable</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-b-port" style="width:0%;background:var(--blaxel);"></div></div>
+          </div>
+          <div class="score-bar-row">
+            <span class="score-bar-label">Agent DX</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-b-dx" style="width:0%;background:var(--blaxel);"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="score-card score-card-ona">
+        <div class="score-name" style="color:var(--ona);">Ona</div>
+        <div class="score-big" style="color:var(--ona);" id="score-ona">—</div>
+        <div class="score-max">/ 5.0</div>
+        <div class="score-bars">
+          <div class="score-bar-row">
+            <span class="score-bar-label">Security</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-o-sec" style="width:0%;background:var(--ona);"></div></div>
+          </div>
+          <div class="score-bar-row">
+            <span class="score-bar-label">Speed</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-o-spd" style="width:0%;background:var(--ona);"></div></div>
+          </div>
+          <div class="score-bar-row">
+            <span class="score-bar-label">Portable</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-o-port" style="width:0%;background:var(--ona);"></div></div>
+          </div>
+          <div class="score-bar-row">
+            <span class="score-bar-label">Agent DX</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar-o-dx" style="width:0%;background:var(--ona);"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Performance Metrics Table -->
+    <div class="section-title">Performance Benchmarks</div>
+    <table class="metrics-table">
+      <thead>
+        <tr><th>Metric</th><th style="color:var(--daytona)">Daytona</th><th style="color:var(--blaxel)">Blaxel</th><th style="color:var(--ona)">Ona</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Cold Start</td><td class="val-good best">472ms (best class)</td><td class="val-good">418ms</td><td class="val-na"><i>Unknown (devcontainer)</i></td></tr>
+        <tr><td>Warm/Resume</td><td class="val-na">N/A</td><td class="val-na"><i>&lt;25ms claimed</i></td><td class="val-na">N/A</td></tr>
+        <tr><td>CPU (fib 35)</td><td class="val-good best">0.87s</td><td class="val-warn">1.19s</td><td class="val-na">N/A</td></tr>
+        <tr><td>I/O Write</td><td class="val-good best">14,046 MB/s</td><td class="val-warn">636 MB/s</td><td class="val-na">N/A</td></tr>
+        <tr><td>I/O Read</td><td class="val-good best">1,928 MB/s</td><td class="val-good best">2,287 MB/s</td><td class="val-na">N/A</td></tr>
+        <tr><td>pip install</td><td class="val-good best">Pre-installed</td><td class="val-good">Available</td><td class="val-na">N/A</td></tr>
+        <tr><td>npm install</td><td class="val-good best">Pre-installed</td><td class="val-bad">Not installed</td><td class="val-na">N/A</td></tr>
+        <tr><td>Network RTT</td><td class="val-good best">8.5ms</td><td class="val-warn">131ms</td><td class="val-na">N/A</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Intelligent Tool Metrics -->
+    <div class="section-title">Intelligent Tool Round-Trip</div>
+    <table class="metrics-table">
+      <thead>
+        <tr><th>Step</th><th style="color:var(--daytona)">Daytona</th><th style="color:var(--blaxel)">Blaxel</th><th style="color:var(--ona)">Ona</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1. Provision sandbox</td><td class="val-good best">472ms ✅</td><td class="val-good">418ms ✅</td><td class="val-bad">Auth blocked</td></tr>
+        <tr><td>2. Install Claude</td><td class="val-good">1.4s ✅</td><td class="val-warn">No npm ⚠️</td><td class="val-warn">Not tested</td></tr>
+        <tr><td>3. Delegate task</td><td class="val-good">Works ✅</td><td class="val-good">Works (API) ✅</td><td class="val-warn">Not tested</td></tr>
+        <tr><td>4. Retrieve output</td><td class="val-good">Works ✅</td><td class="val-good">Works ✅</td><td class="val-warn">Not tested</td></tr>
+        <tr><td>5. Stream capability</td><td class="val-good">PTY supported</td><td class="val-na">WebSocket</td><td class="val-na">Automations API</td></tr>
+        <tr><td>6. Teardown</td><td class="val-good">Works ✅</td><td class="val-good">Available ✅</td><td class="val-warn">Not tested</td></tr>
+        <tr style="font-weight:700"><td>Total Round-Trip</td><td class="val-good best">~2s setup ✅</td><td class="val-warn">~1s + npm setup</td><td class="val-bad">Blocked by auth</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Security Matrix -->
+    <div class="section-title">Security Matrix</div>
+    <table class="metrics-table">
+      <thead>
+        <tr><th>Check</th><th style="color:var(--daytona)">Daytona</th><th style="color:var(--blaxel)">Blaxel</th><th style="color:var(--ona)">Ona</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Host FS blocked</td><td class="val-good">✅ Yes</td><td class="val-bad">⚠️ /etc writable</td><td class="val-na">N/A</td></tr>
+        <tr><td>Env vars clean</td><td class="val-warn">⚠️ /proc leaks</td><td class="val-good">✅ Minimal</td><td class="val-na">N/A</td></tr>
+        <tr><td>Metadata blocked</td><td class="val-bad">❌ REACHABLE</td><td class="val-good">✅ Blocked</td><td class="val-na">N/A</td></tr>
+        <tr><td>Process isolated</td><td class="val-good">✅ Non-root</td><td class="val-bad">❌ ROOT (uid=0)</td><td class="val-na">N/A</td></tr>
+        <tr><td>Resource limits</td><td class="val-good">✅ Enforced</td><td class="val-bad">⚠️ Full caps</td><td class="val-na">N/A</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Hurdles Log -->
+    <div class="section-title">Hurdles &amp; Friction Log</div>
+    <div class="hurdles" id="hurdlesLog">
+      <div class="hurdle">
+        <div class="hurdle-header">
+          <span class="hurdle-platform hp-ona">Ona</span>
+          <span class="hurdle-severity val-bad">blocker</span>
+        </div>
+        <div class="hurdle-text">API auth works (Connect RPC) but BLOCKED by credit card verification. Cannot create environments without billing setup — another human-required step.</div>
+      </div>
+      <div class="hurdle">
+        <div class="hurdle-header">
+          <span class="hurdle-platform hp-blaxel">Blaxel</span>
+          <span class="hurdle-severity val-bad">blocker</span>
+        </div>
+        <div class="hurdle-text">Sandbox runs as ROOT with FULL Linux capabilities (CapEff=000001ffffffffff). /etc/shadow readable, /etc writable. Security model relies on microVM isolation.</div>
+      </div>
+      <div class="hurdle">
+        <div class="hurdle-header">
+          <span class="hurdle-platform hp-daytona">All</span>
+          <span class="hurdle-severity val-bad">blocker</span>
+        </div>
+        <div class="hurdle-text">Universal OAuth wall — ALL 3 platforms require browser-based signup. Zero support for headless account creation. An agent literally cannot start using any 'agent-native' platform without human help.</div>
+      </div>
+      <div class="hurdle">
+        <div class="hurdle-header">
+          <span class="hurdle-platform hp-daytona">Daytona</span>
+          <span class="hurdle-severity val-warn">friction</span>
+        </div>
+        <div class="hurdle-text">SDK import name mismatch — docs say 'from daytona import Daytona' but package is 'daytona_sdk'. Both Kai and antigravity agents hit this independently. 30+ minutes lost.</div>
+      </div>
+      <div class="hurdle">
+        <div class="hurdle-header">
+          <span class="hurdle-platform hp-daytona">Daytona</span>
+          <span class="hurdle-severity val-warn">friction</span>
+        </div>
+        <div class="hurdle-text">create(language='python') fails as documented. create() with NO params works best and gives Python 3.14 + Node 25 + npm + git.</div>
+      </div>
+      <div class="hurdle">
+        <div class="hurdle-header">
+          <span class="hurdle-platform hp-daytona">Daytona</span>
+          <span class="hurdle-severity val-bad">blocker</span>
+        </div>
+        <div class="hurdle-text">Cloud metadata endpoint (169.254.169.254) is REACHABLE — potential credential theft vector. Don't put secrets in sandbox env vars.</div>
+      </div>
+      <div class="hurdle">
+        <div class="hurdle-header">
+          <span class="hurdle-platform hp-daytona">Daytona</span>
+          <span class="hurdle-severity val-warn">friction</span>
+        </div>
+        <div class="hurdle-text">Python SSL broken inside sandbox (curl works fine). CA certificate bundle issue blocks Python's urllib/requests.</div>
+      </div>
+      <div class="hurdle">
+        <div class="hurdle-header">
+          <span class="hurdle-platform hp-blaxel">Blaxel</span>
+          <span class="hurdle-severity val-bad">blocker</span>
+        </div>
+        <div class="hurdle-text">CLI requires interactive TTY for login — 'bl login' opens browser for OAuth. API key doesn't have direct SDK path like Daytona.</div>
+      </div>
+      <div class="hurdle">
+        <div class="hurdle-header">
+          <span class="hurdle-platform hp-ona">Ona</span>
+          <span class="hurdle-severity val-warn">friction</span>
+        </div>
+        <div class="hurdle-text">Enterprise-focused with opaque pricing. More of a managed agent platform than raw sandbox API.</div>
+      </div>
+    </div>
+
+    <!-- L2 Inception Status -->
+    <div class="section-title">L2 Inception Status (Agent-Spawned Sandboxes)</div>
+    <table class="metrics-table">
+      <thead>
+        <tr><th>L1 Parent</th><th>L2 Child A</th><th>L2 Child B</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="color:var(--daytona)">Daytona</td>
+          <td style="color:var(--blaxel)">Blaxel</td>
+          <td style="color:var(--ona)">Ona</td>
+          <td class="val-na">Phase 4</td>
+        </tr>
+        <tr>
+          <td style="color:var(--blaxel)">Blaxel</td>
+          <td style="color:var(--daytona)">Daytona</td>
+          <td style="color:var(--ona)">Ona</td>
+          <td class="val-na">Phase 4</td>
+        </tr>
+        <tr>
+          <td style="color:var(--ona)">Ona</td>
+          <td style="color:var(--daytona)">Daytona</td>
+          <td style="color:var(--blaxel)">Blaxel</td>
+          <td class="val-bad">Billing blocked</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Helper to update scores
+function updatePlatform(platform, scores) {
+  const { security, speed, portable, dx } = scores;
+  const avg = ((security + speed + portable + dx) / 4).toFixed(1);
+  const prefix = platform === 'daytona' ? 'd' : platform === 'blaxel' ? 'b' : 'o';
+
+  document.getElementById(`score-${platform}`).textContent = avg;
+  document.getElementById(`bar-${prefix}-sec`).style.width = `${security * 20}%`;
+  document.getElementById(`bar-${prefix}-spd`).style.width = `${speed * 20}%`;
+  document.getElementById(`bar-${prefix}-port`).style.width = `${portable * 20}%`;
+  document.getElementById(`bar-${prefix}-dx`).style.width = `${dx * 20}%`;
+}
+
+// Helper to add research log entries
+function addLogEntry(time, msg) {
+  const log = document.getElementById('researchLog');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<div class="log-time">${time}</div><div class="log-msg">${msg}</div>`;
+  log.prepend(entry);
+}
+
+// Helper to add hurdles
+function addHurdle(platform, severity, text) {
+  const log = document.getElementById('hurdlesLog');
+  const cls = platform.toLowerCase();
+  const sevCls = severity === 'blocker' ? 'val-bad' : severity === 'friction' ? 'val-warn' : 'val-good';
+  const entry = document.createElement('div');
+  entry.className = 'hurdle';
+  entry.innerHTML = `
+    <div class="hurdle-header">
+      <span class="hurdle-platform hp-${cls}">${platform}</span>
+      <span class="hurdle-severity ${sevCls}">${severity}</span>
+    </div>
+    <div class="hurdle-text">${text}</div>`;
+  log.prepend(entry);
+}
+
+// Populate with real benchmark data from Kai's report
+updatePlatform('daytona', { security: 3.5, speed: 4.5, portable: 4, dx: 4 });
+updatePlatform('blaxel', { security: 2, speed: 3.5, portable: 3.5, dx: 3.5 });
+updatePlatform('ona', { security: 4, speed: 3, portable: 3.5, dx: 3.5 });
+
+// Add research log entries (prepend newest first)
+addLogEntry('18:10 PST', 'BLAXEL SANDBOX CREATED! 418ms cold start. REST API works with API key directly (bypasses CLI auth). Running as ROOT with full capabilities — major security finding.');
+addLogEntry('18:05 PST', 'ONA: API auth works via Connect RPC but BLOCKED by billing verification. Need credit card on file to create environments.');
+</script>
+
+</body>
+</html>

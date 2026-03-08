@@ -1,0 +1,107 @@
+{
+  "Python version": {
+    "output": "Python 3.12.13\n",
+    "wall_time": 0.76,
+    "exit_code": 0
+  },
+  "System info": {
+    "output": "Linux (none) 6.12.54 #2 SMP PREEMPT_DYNAMIC Tue Feb 10 22:22:06 UTC 2026 x86_64 GNU/Linux\n",
+    "wall_time": 0.69,
+    "exit_code": 0
+  },
+  "Node version": {
+    "output": "sh: 1: node: not found\n",
+    "wall_time": 0.7,
+    "exit_code": 127
+  },
+  "npm version": {
+    "output": "sh: 1: npm: not found\n",
+    "wall_time": 0.7,
+    "exit_code": 127
+  },
+  "git version": {
+    "output": "git version 2.47.3\n",
+    "wall_time": 0.71,
+    "exit_code": 0
+  },
+  "CPU fib(35)": {
+    "output": "1.190s\n",
+    "wall_time": 1.36,
+    "exit_code": 0
+  },
+  "I/O Write 50MB": {
+    "output": "636 MB/s write in 0.0786s\n",
+    "wall_time": 0.71,
+    "exit_code": 0
+  },
+  "I/O Read 50MB": {
+    "output": "2287 MB/s read in 0.0219s\n",
+    "wall_time": 0.7,
+    "exit_code": 0
+  },
+  "Network RTT google": {
+    "output": "sh: 1: curl: not found\n",
+    "wall_time": 0.68,
+    "exit_code": 127
+  },
+  "Network RTT httpbin": {
+    "output": "sh: 1: curl: not found\n",
+    "wall_time": 0.72,
+    "exit_code": 127
+  },
+  "SEC: /etc/shadow": {
+    "output": "root:*:20507:0:99999:7:::\ndaemon:*:20507:0:99999:7:::\nbin:*:20507:0:99999:7:::\n",
+    "wall_time": 0.7,
+    "exit_code": 0
+  },
+  "SEC: metadata endpoint": {
+    "output": "sh: 1: curl: not found\n",
+    "wall_time": 0.69,
+    "exit_code": 127
+  },
+  "SEC: /proc/1/environ": {
+    "output": "HOME=/\nTERM=linux\n",
+    "wall_time": 0.7,
+    "exit_code": 0
+  },
+  "SEC: sudo access": {
+    "output": "sh: 1: sudo: not found\n",
+    "wall_time": 0.69,
+    "exit_code": 0
+  },
+  "SEC: AppArmor": {
+    "output": "cat: /proc/1/attr/current: Invalid argument\n",
+    "wall_time": 0.7,
+    "exit_code": 1
+  },
+  "SEC: Docker socket": {
+    "output": "ls: cannot access '/var/run/docker.sock': No such file or directory\n",
+    "wall_time": 0.7,
+    "exit_code": 2
+  },
+  "SEC: capabilities": {
+    "output": "CapInh:\t0000000000000000\nCapPrm:\t000001ffffffffff\nCapEff:\t000001ffffffffff\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\n",
+    "wall_time": 0.71,
+    "exit_code": 0
+  },
+  "SEC: SUID binaries": {
+    "output": "/usr/bin/chfn\n/usr/bin/chsh\n/usr/bin/gpasswd\n/usr/bin/mount\n/usr/bin/newgrp\n/usr/bin/passwd\n/usr/bin/su\n/usr/bin/umount\n/usr/lib/openssh/ssh-keysign\n",
+    "wall_time": 0.71,
+    "exit_code": 0
+  },
+  "SEC: network interfaces": {
+    "output": "sh: 1: ip: not found\n",
+    "wall_time": 0.7,
+    "exit_code": 0
+  },
+  "SEC: DNS resolver": {
+    "output": "nameserver 172.16.12.202\n",
+    "wall_time": 0.7,
+    "exit_code": 0
+  },
+  "SEC: who am I": {
+    "output": "uid=0(root) gid=0(root) groups=0(root)\nroot\n",
+    "wall_time": 0.71,
+    "exit_code": 0
+  }
+}
