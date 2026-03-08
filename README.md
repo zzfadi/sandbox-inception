@@ -4,10 +4,19 @@
 
 We used AI agents to evaluate developer sandbox platforms (Daytona, Blaxel, Ona) for the "intelligent tool" pattern — where an orchestrator agent spins up a sandbox, installs Claude Code inside, delegates work, and tears it down. The process of testing revealed more about agent-readiness than any feature matrix could.
 
-## Live Pages
+## Live Site
 
-- **[The Journey](https://fadizuabi.github.io/sandbox-inception/)** — Full story of our agent-first testing approach
-- **[Live Dashboard](https://fadizuabi.github.io/sandbox-inception/dashboard.html)** — Real-time scores, benchmarks, and security matrix
+**[zzfadi.github.io/sandbox-inception](https://zzfadi.github.io/sandbox-inception/)**
+
+### Dashboard
+Real-time scores, benchmarks, security matrix, and inception architecture visualization.
+
+[![Dashboard](docs/screenshots/dashboard.png)](https://zzfadi.github.io/sandbox-inception/dashboard.html)
+
+### The Journey
+Full story of the agent-first testing approach — OAuth wall, SDK bugs, security deep-dive, and final scores.
+
+[![Journey](docs/screenshots/journey.png)](https://zzfadi.github.io/sandbox-inception/journey.html)
 
 ## Key Findings
 
@@ -39,13 +48,14 @@ Neither platform is secure enough for untrusted agent code without additional ha
 | Network RTT | 8.5ms | 131ms |
 
 ### Final Scores
+
 - **Daytona: 4.0/5** — Best SDK, best errors, most agent-ready
 - **Ona: 3.5/5** — Different philosophy (wants to BE the agent), AGENTS.md is clever
 - **Blaxel: 3.1/5** — MicroVM innovation, but root access + security concerns
 
 ## The Approach
 
-Our unique angle: **Kai** (an AI agent running OpenClaw on a Mac Mini) tested the platforms while **we** (Claude in Cowork mode) ran parallel research, security audits, and built the deliverables. Agent testing agents testing agent infrastructure.
+Our unique angle: **Kai** (an AI agent running OpenClaw on a Mac Mini) tested the platforms while **Claude** (in Cowork mode) ran parallel research, security audits, and built the deliverables. Agent testing agents testing agent infrastructure.
 
 ### Architecture
 ```
@@ -58,7 +68,7 @@ Depth 0: Kai (Open Claude on Mac Mini) — orchestrator
 ## Repo Structure
 
 ```
-docs/           → GitHub Pages site (journey + dashboard)
+docs/           → GitHub Pages site (landing page, journey, dashboard)
 scripts/        → Benchmark and security attack scripts
 research/       → Research log, platform comparison, methodology
 data/           → Raw benchmark results (JSON)
@@ -91,7 +101,7 @@ python scripts/security_attack.py
 
 ## Credits
 
-Thanks to [AI Tinkerers SF](https://sf.aitinkerers.org/) for hosting the Background Agents Sandbox Symposium, and to Daytona, Blaxel, and Ona for providing platforms to test.
+Thanks to [AI Tinkerers SF](https://sf.aitinkerers.org/p/background-agents-the-ai-tinkerers-sandbox-symposium) for hosting the Background Agents Sandbox Symposium, and to Daytona, Blaxel, Ona, and Tandem.
 
 ---
 

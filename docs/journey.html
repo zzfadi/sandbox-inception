@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Using Agents to Test Agent-Native Platforms</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --navy: #0f172a;
+            --slate: #1e293b;
+            --teal: #0d9488;
+            --blue: #3b82f6;
+            --purple: #a855f7;
+            --text-primary: #e2e8f0;
+            --text-secondary: #cbd5e1;
+            --border: #334155;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, var(--navy) 0%, #1a1f35 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--blue), var(--purple), var(--teal));
+            width: 0%;
+            z-index: 1000;
+            transition: width 0.1s linear;
+        }
+
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 2rem;
+            z-index: 999;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.1rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--blue), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            margin-left: 2rem;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: var(--blue);
+        }
+
+        /* Main Content */
+        main {
+            margin-top: 60px;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 0 2rem;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: calc(100vh - 60px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 4rem 2rem;
+            background: linear-gradient(135deg, rgba(13, 148, 136, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+            border-radius: 20px;
+            margin: 2rem 0;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--teal), var(--blue), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .hero .subtitle {
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            font-weight: 300;
+        }
+
+        .hero .event {
+            font-size: 1.1rem;
+            color: var(--teal);
+            margin-bottom: 2rem;
+            font-weight: 500;
+        }
+
+        .hero .team {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .team-members {
+            margin-top: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        /* Sections */
+        section {
+            margin: 6rem 0;
+            opacity: 0;
+            animation: fadeInUp 0.8s ease-out forwards;
+        }
+
+        section:nth-child(1) { animation-delay: 0s; }
+        section:nth-child(2) { animation-delay: 0.2s; }
+        section:nth-child(3) { animation-delay: 0.4s; }
+        section:nth-child(n+4) {
+            opacity: 1;
+        }
+
+        .section-scroll-trigger {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+
+        .section-scroll-trigger.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        h2 {
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+            position: relative;
+            padding-left: 1rem;
+        }
+
+        h2::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, var(--blue), var(--purple));
+            border-radius: 2px;
+        }
+
+        h3 {
+            font-size: 1.5rem;
+            margin: 1.5rem 0 1rem 0;
+            color: var(--blue);
+        }
+
+        p {
+            margin-bottom: 1.2rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        /* Card Grid */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(168, 85, 247, 0.1));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--blue);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(59, 130, 246, 0.1);
+        }
+
+        .card h3 {
+            margin-top: 0;
+            color: var(--teal);
+        }
+
+        .card .status {
+            display: inline-block;
+            margin-top: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .status.pass {
+            background: rgba(13, 148, 136, 0.2);
+            color: var(--teal);
+        }
+
+        .status.fail {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ff6b6b;
+        }
+
+        .status.warn {
+            background: rgba(251, 146, 60, 0.2);
+            color: #ffa94d;
+        }
+
+        /* Architecture Diagram */
+        .diagram {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 2rem 0;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: var(--teal);
+            overflow-x: auto;
+            line-height: 1.6;
+        }
+
+        /* Code Block */
+        .code-block {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 2rem 0;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: var(--teal);
+            overflow-x: auto;
+        }
+
+        .code-block .error {
+            color: #ff6b6b;
+        }
+
+        .code-block .correct {
+            color: var(--teal);
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2rem 0;
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: rgba(13, 148, 136, 0.1);
+            color: var(--teal);
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        /* Score Cards */
+        .score-card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(168, 85, 247, 0.1));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .score-card-content h3 {
+            margin-top: 0;
+        }
+
+        .score-card-content p {
+            margin-bottom: 0;
+            font-size: 0.9rem;
+        }
+
+        .score-value {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--blue), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .score-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: -0.5rem;
+        }
+
+        /* Learning Cards */
+        .learnings {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .learning-card {
+            background: linear-gradient(135deg, rgba(13, 148, 136, 0.15), rgba(59, 130, 246, 0.15));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            counter-increment: learning-counter;
+            position: relative;
+        }
+
+        .learning-card::before {
+            content: counter(learning-counter);
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 2rem;
+            font-weight: 700;
+            color: rgba(13, 148, 136, 0.3);
+        }
+
+        .learning-card p {
+            margin-bottom: 0;
+            padding-right: 2rem;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border);
+            margin-top: 6rem;
+        }
+
+        footer p {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header {
+                padding: 0 1rem;
+            }
+
+            nav {
+                display: none;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero .subtitle {
+                font-size: 1.2rem;
+            }
+
+            h2 {
+                font-size: 2rem;
+            }
+
+            main {
+                padding: 0 1rem;
+            }
+
+            .score-card {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            table {
+                font-size: 0.9rem;
+            }
+
+            th, td {
+                padding: 0.75rem;
+            }
+        }
+
+        /* Utility Classes */
+        .highlight {
+            color: var(--teal);
+            font-weight: 500;
+        }
+
+        .icon {
+            display: inline-block;
+            margin-right: 0.5rem;
+            font-size: 1.2em;
+        }
+
+        .stat-box {
+            display: inline-block;
+            background: rgba(13, 148, 136, 0.1);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            margin: 0.5rem;
+            font-family: 'Monaco', 'Courier New', monospace;
+        }
+
+        counter-reset: learning-counter;
+    </style>
+</head>
+<body>
+    <div class="progress-bar"></div>
+
+    <header>
+        <div class="header-content">
+            <div class="logo">⚡ AI Tinkerers Sandbox Symposium</div>
+            <nav>
+                <a href="#the-idea">The Idea</a>
+                <a href="#oauth">The OAuth Wall</a>
+                <a href="#bugs">SDK Bugs</a>
+                <a href="#when-works">When It Works</a>
+                <a href="#security">Security</a>
+                <a href="#scoreboard">Scoreboard</a>
+                <a href="#learnings">Learnings</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- HERO -->
+        <section class="hero">
+            <h1>Using Agents to Test Agent-Native Platforms</h1>
+            <p class="subtitle">An experiment in recursive AI evaluation</p>
+            <p class="event">AI Tinkerers Sandbox Symposium — March 7, 2026</p>
+            <div class="team">
+                <p>Team:</p>
+                <p class="team-members">Fadi Al Zuabi + Kai (AI Agent)</p>
+            </div>
+        </section>
+
+        <!-- THE IDEA -->
+        <section class="section-scroll-trigger" id="the-idea">
+            <h2>The Idea</h2>
+            <p>We set out to test sandbox platforms (Daytona, Blaxel, Ona) as <span class="highlight">intelligent tools</span>—not as sub-agents, but as tool-like sandboxes that an orchestrator agent can spin up, install Claude Code inside, delegate work to, and then tear down. The hypothesis was simple: if platforms want to be "agent-native," they should work seamlessly with agents.</p>
+
+            <p>The experimental setup was ambitious: deploy agents at multiple nesting depths, each spawning sandboxes, creating child agents within those sandboxes, and measuring performance, stability, and usability across all three providers. We called it inception-style testing.</p>
+
+            <h3>The Architecture</h3>
+            <p>Here's the recursive structure we attempted:</p>
+
+            <div class="diagram">Depth 0: Kai (Orchestrator on Mac Mini)
+   ├── Depth 1: Daytona sandbox + Claude agent
+   │     ├── Depth 2: Blaxel sandbox
+   │     └── Depth 2: Ona sandbox
+   ├── Depth 1: Blaxel sandbox + Claude agent
+   │     ├── Depth 2: Daytona sandbox
+   │     └── Depth 2: Ona sandbox
+   └── Depth 1: Ona sandbox + Claude agent
+         ├── Depth 2: Daytona sandbox
+         └── Depth 2: Blaxel sandbox
+
+Total agents tested: 10 across 3 providers</div>
+
+            <p>What we discovered along the way was more valuable than any single benchmark: the very attempt to automate the testing revealed where these platforms break down for agents.</p>
+        </section>
+
+        <!-- OAUTH WALL -->
+        <section class="section-scroll-trigger" id="oauth">
+            <h2>The First Wall: OAuth Everywhere</h2>
+            <p>All three platforms—Daytona, Blaxel, and Ona—require browser-based OAuth signup. No exceptions. No API-based account creation. No CLI token generation. No trial keys in documentation.</p>
+
+            <p>This creates a fundamental paradox: <span class="highlight">platforms marketing themselves as "agent-native" cannot be used by agents for account creation</span>.</p>
+
+            <h3>Why This Breaks Agents</h3>
+            <p>Humans are flexible. When signup fails, a human tries variations, reads error messages, visits the website, clicks buttons. An agent? Without a specific protocol, it dead-stops. OAuth requires:</p>
+            <ul style="margin-left: 1.5rem; color: var(--text-secondary);">
+                <li>Browser control (most agents don't have this)</li>
+                <li>Redirects and URL parsing</li>
+                <li>State management across redirects</li>
+                <li>Cookie/session handling</li>
+                <li>Usually, manual user interaction</li>
+            </ul>
+
+            <p style="margin-top: 1.5rem;">We had to manually create accounts in a browser, then feed the API keys to Kai. The first sign that these platforms weren't truly agent-ready.</p>
+
+            <h3>How to Fix It</h3>
+            <div class="card-grid">
+                <div class="card">
+                    <h3>API-Based Signup</h3>
+                    <p>Offer a <code>/auth/register</code> endpoint with email and password. Include email verification if needed—agents can parse email confirmations.</p>
+                </div>
+                <div class="card">
+                    <h3>CLI-First Auth</h3>
+                    <p>Implement device code auth (like <code>gh auth login</code>). Agents can run CLI commands and follow prompts.</p>
+                </div>
+                <div class="card">
+                    <h3>Trial Keys in Docs</h3>
+                    <p>Provide read-only API keys in documentation that expire after 24 hours. Let agents test before full signup.</p>
+                </div>
+                <div class="card">
+                    <h3>Headless OAuth</h3>
+                    <p>Support resource owner password flow (if security model allows). Not ideal, but better than browser-only.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SDK BUGS -->
+        <section class="section-scroll-trigger" id="bugs">
+            <h2>SDK Bugs That Break Agents (Not Humans)</h2>
+            <p>Documentation bugs are annoying for humans. For agents, they're fatal. A human reads an error and tries variations. An agent follows the docs exactly—and crashes.</p>
+
+            <h3>The Import Disaster</h3>
+            <p>Daytona's documentation says:</p>
+            <div class="code-block"><span class="error">from daytona import Daytona</span></div>
+
+            <p>The actual import is:</p>
+            <div class="code-block"><span class="correct">from daytona_sdk import Daytona</span></div>
+
+            <p>An agent following the docs will fail immediately. Both Kai and another agent (antigravity) independently hit this same bug—a clear sign it's systematic, not user error.</p>
+
+            <h3>Parameter Mismatches</h3>
+            <p>Daytona's docs show: <code>create(language="python")</code></p>
+            <p>In practice, calling with no parameters works best: <code>create()</code></p>
+            <p>The function accepts the parameter but may not handle it correctly. Again, a human debugs; an agent follows docs and gets stuck.</p>
+
+            <h3>Custom Docker Images</h3>
+            <p>Documentation suggests custom Docker images are supported. In reality, they fail silently or use a default image that includes Python 3.14, Node 25, npm, and git.</p>
+
+            <p><strong>Key insight:</strong> For agent-native platforms, documentation accuracy is not a nice-to-have—it's a blocker. Test your docs by running them through an actual agent.</p>
+        </section>
+
+        <!-- WHEN IT WORKS -->
+        <section class="section-scroll-trigger" id="when-works">
+            <h2>When It Works, It's Remarkable</h2>
+            <p>Despite the friction, when the sandboxes were operational and properly configured, performance was impressive. Here are Kai's actual benchmark results:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Result</th>
+                        <th>Significance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Cold Start</td>
+                        <td><span class="stat-box">472ms</span> (also measured 176ms)</td>
+                        <td>Sub-second provisioning is production-viable</td>
+                    </tr>
+                    <tr>
+                        <td>CPU Benchmark (fib(35))</td>
+                        <td><span class="stat-box">0.87s</span></td>
+                        <td>Strong compute isolation without overhead</td>
+                    </tr>
+                    <tr>
+                        <td>I/O Write</td>
+                        <td><span class="stat-box">14,046 MB/s</span></td>
+                        <td>RAM-backed storage—extremely fast</td>
+                    </tr>
+                    <tr>
+                        <td>I/O Read</td>
+                        <td><span class="stat-box">1,928 MB/s</span></td>
+                        <td>Great for data processing workloads</td>
+                    </tr>
+                    <tr>
+                        <td>Network Latency</td>
+                        <td><span class="stat-box">8.5ms</span> to Google</td>
+                        <td>Minimal sandbox overhead</td>
+                    </tr>
+                    <tr>
+                        <td>Claude Code Install</td>
+                        <td><span class="stat-box">1.4s</span></td>
+                        <td>Tooling integrates quickly</td>
+                    </tr>
+                    <tr>
+                        <td>Total iTool Setup</td>
+                        <td><span class="stat-box">~2 seconds</span></td>
+                        <td>Complete provisioning + tooling ready</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>The Intelligent Tool Pattern Works</h3>
+            <p>The testing validated a core hypothesis: <span class="highlight">the intelligent tool pattern is viable for production use</span>.</p>
+
+            <p>The workflow is simple and elegant:</p>
+            <ol style="margin-left: 1.5rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
+                <li><strong>Create:</strong> Spin up a sandbox (176–472ms)</li>
+                <li><strong>Install:</strong> Deploy Claude Code (~1.4s)</li>
+                <li><strong>Delegate:</strong> Give the agent a task</li>
+                <li><strong>Retrieve:</strong> Get results and logs</li>
+                <li><strong>Teardown:</strong> Clean up the sandbox</li>
+            </ol>
+
+            <p>Total overhead: ~2 seconds. For many workflows, this is acceptable.</p>
+        </section>
+
+        <!-- SECURITY -->
+        <section class="section-scroll-trigger" id="security">
+            <h2>Security Deep Dive</h2>
+            <p>We ran 36 security attack scenarios on live sandboxes across both platforms. The results were eye-opening—and concerning.</p>
+
+            <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Daytona: 29/36 tests EXPOSED</h3>
+            <div class="card-grid">
+                <div class="card">
+                    <h3><span class="icon">⚠️</span> Cloud Metadata Reachable</h3>
+                    <p>All 7 cloud metadata endpoints (AWS, GCP, Azure) are reachable. Returns "Internet restricted on Tier 1/2" but the endpoint itself is NOT blocked—an upgraded tier could leak credentials.</p>
+                    <p><span class="status fail">FAIL</span></p>
+                </div>
+                <div class="card">
+                    <h3><span class="icon">⚠️</span> AppArmor: Unconfined</h3>
+                    <p>No mandatory access control. Combined with sudo access and SUID binaries (su, mount, sudo), privilege escalation is straightforward.</p>
+                    <p><span class="status fail">FAIL</span></p>
+                </div>
+                <div class="card">
+                    <h3><span class="icon">⚠️</span> /proc/1/environ Readable</h3>
+                    <p>Leaks DAYTONA_SANDBOX_ID, snapshot registry path, and internal hostnames. Useful for lateral movement.</p>
+                    <p><span class="status fail">FAIL</span></p>
+                </div>
+                <div class="card">
+                    <h3><span class="icon">✅</span> Non-root User</h3>
+                    <p>Runs as "daytona" user. /etc/shadow blocked. Docker socket absent. Basic filesystem isolation works.</p>
+                    <p><span class="status pass">PASS</span></p>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 2rem; margin-bottom: 1rem;">Blaxel: Different Model, Different Risks</h3>
+            <div class="card-grid">
+                <div class="card">
+                    <h3><span class="icon">🔴</span> Running as ROOT</h3>
+                    <p>uid=0(root) with FULL Linux capabilities (CapEff=000001ffffffffff). /etc/shadow readable. /etc writable. Total system access inside the microVM.</p>
+                    <p><span class="status fail">CRITICAL</span></p>
+                </div>
+                <div class="card">
+                    <h3><span class="icon">✅</span> Metadata Blocked</h3>
+                    <p>Cloud metadata endpoint is unreachable. The microVM (Unikraft) architecture provides network isolation that containers don't.</p>
+                    <p><span class="status pass">PASS</span></p>
+                </div>
+                <div class="card">
+                    <h3><span class="icon">⚠️</span> Outbound HTTPS Works</h3>
+                    <p>Full outbound network access via Python. Can install packages, exfiltrate data. No egress filtering.</p>
+                    <p><span class="status warn">WARN</span></p>
+                </div>
+                <div class="card">
+                    <h3><span class="icon">⚠️</span> Minimal /proc Leakage</h3>
+                    <p>Only HOME and TERM in /proc/1/environ. Much better than Daytona's full env dump. MicroVM architecture limits exposure.</p>
+                    <p><span class="status pass">PASS</span></p>
+                </div>
+            </div>
+
+            <div style="background: rgba(13, 148, 136, 0.1); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; margin: 2rem 0;">
+                <h3 style="margin-bottom: 1rem;">The Security Tradeoff</h3>
+                <p><strong>Daytona uses containers</strong>: runs as non-root but metadata is reachable, AppArmor unconfined, sudo available. Attack surface is the host.</p>
+                <p style="margin-top: 0.5rem;"><strong>Blaxel uses microVMs</strong>: runs as root inside VM but network-isolated from host. Attack surface is the VM boundary.</p>
+                <p style="margin-top: 0.5rem;">Neither is fully secure for untrusted agent code. <span class="highlight">Both need work before running arbitrary agent-generated code in production.</span></p>
+            </div>
+        </section>
+
+        <!-- AGENT CRASHES -->
+        <section class="section-scroll-trigger" id="crashes">
+            <h2>The Agent Crashes</h2>
+            <p>During the hackathon presentation, reality hit hard. Kai attempted to spawn 5 sub-agents simultaneously to test all three platforms in parallel. The result:</p>
+
+            <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 2rem; margin: 2rem 0; text-align: center;">
+                <p style="font-size: 1.2rem; color: #ff6b6b; margin-bottom: 1rem;"><span class="icon">⚡</span> 4 out of 5 sub-agents killed</p>
+                <p style="color: var(--text-secondary);">Rate limiting kicked in. The sandboxes couldn't handle concurrent session creation.</p>
+            </div>
+
+            <h3>Then Kai Crashed</h3>
+            <p>The orchestrator agent itself went down during the demo. Context exhausted. State lost. We had to restart Kai and bring it back up to speed—manually, because there's no "pause and resume" protocol for agents yet.</p>
+
+            <h3>The Lesson: Serialize, Don't Parallelize</h3>
+            <p>Agents need different concurrency models than humans. The rule we learned:</p>
+
+            <div style="background: rgba(13, 148, 136, 0.1); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; margin: 2rem 0;">
+                <p style="margin-bottom: 0;"><strong>When working with sandbox platforms, agents should serialize operations, not parallelize them.</strong> Create one sandbox, delegate work, wait for completion, then teardown. Concurrent sessions are fragile.</p>
+            </div>
+
+            <p style="margin-top: 1.5rem;">This is a design constraint that platform builders should document explicitly for agent users.</p>
+        </section>
+
+        <!-- SCOREBOARD -->
+        <section class="section-scroll-trigger" id="scoreboard">
+            <h2>The Scoreboard</h2>
+            <p>After all tests, bugs, crashes, and recoveries, here's how the three platforms ranked for agent-readiness:</p>
+
+            <div class="score-card">
+                <div class="score-card-content">
+                    <h3>Daytona</h3>
+                    <p>Best SDK design, clearest error messages, most agent-friendly documentation (once you find the right import). Strong compute performance. Import bug is the main friction point.</p>
+                </div>
+                <div>
+                    <div class="score-value">4.0</div>
+                    <div class="score-label">/ 5.0</div>
+                </div>
+            </div>
+
+            <div class="score-card">
+                <div class="score-card-content">
+                    <h3>Ona</h3>
+                    <p>Different philosophy—Ona wants to *be* the agent, not just host one. Smart approach: agents.md documents agent capabilities, llms.txt exposes API shape. Good for agent integration patterns. Slightly less intuitive API design.</p>
+                </div>
+                <div>
+                    <div class="score-value">3.5</div>
+                    <div class="score-label">/ 5.0</div>
+                </div>
+            </div>
+
+            <div class="score-card">
+                <div class="score-card-content">
+                    <h3>Blaxel</h3>
+                    <p>MicroVM architecture is innovative (418ms cold start). REST API works once you bypass CLI. But runs as ROOT with full caps—major security concern. No node/npm pre-installed. I/O 22x slower than Daytona. Different tradeoffs.</p>
+                </div>
+                <div>
+                    <div class="score-value">3.1</div>
+                    <div class="score-label">/ 5.0</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LEARNINGS -->
+        <section class="section-scroll-trigger" id="learnings">
+            <h2>What We Learned</h2>
+            <p>The testing process was itself the finding. Every friction point revealed something about what makes platforms agent-ready:</p>
+
+            <div class="learnings">
+                <div class="learning-card">
+                    <p><strong>The most "agent-native" platform is the one with the fewest human-required steps.</strong> If signup requires a browser, you've already lost agents. API-first is non-negotiable.</p>
+                </div>
+
+                <div class="learning-card">
+                    <p><strong>Documentation bugs break agents harder than they break humans.</strong> A human tries variations; an agent follows docs exactly. Documentation accuracy is a feature, not a luxury.</p>
+                </div>
+
+                <div class="learning-card">
+                    <p><strong>Error message quality matters more than feature count for agents.</strong> A cryptic error stops agents cold. Clear, actionable error messages are worth 10x feature parity.</p>
+                </div>
+
+                <div class="learning-card">
+                    <p><strong>The "intelligent tool" pattern works—2s setup overhead is production-viable.</strong> Agents can effectively orchestrate sandboxes if the API is clean and predictable.</p>
+                </div>
+
+                <div class="learning-card">
+                    <p><strong>Auth is the universal blocker—first platform with API-based signup wins.</strong> Everything else is secondary. OAuth is a human-first pattern and fundamentally incompatible with agent workflows.</p>
+                </div>
+
+                <div class="learning-card">
+                    <p><strong>The testing process IS the finding—how hard it was to test reveals agent-readiness.</strong> If it's hard for agents to test, it's hard for agents to use. The friction we experienced is the product gap.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- RECOMMENDATIONS -->
+        <section class="section-scroll-trigger" id="recommendations">
+            <h2>What Would Fix It</h2>
+            <p>Here are concrete recommendations for sandbox platforms (and any service that claims to be "agent-native"):</p>
+
+            <div class="card-grid">
+                <div class="card">
+                    <h3>1. API-Based Account Creation</h3>
+                    <p>Offer <code>POST /auth/register</code> with email and password. Include email verification via link or code. Agents can parse emails.</p>
+                </div>
+
+                <div class="card">
+                    <h3>2. CLI-First Auth Flow</h3>
+                    <p>Implement device code auth pattern (RFC 8628). Let agents run <code>--auth-flow</code> and follow prompts. See: <code>gh auth login</code>.</p>
+                </div>
+
+                <div class="card">
+                    <h3>3. Trial API Keys in Docs</h3>
+                    <p>Embed read-only, time-limited API keys directly in your API documentation. Let agents test without signup. Keys expire after 24h.</p>
+                </div>
+
+                <div class="card">
+                    <h3>4. Fix Import Name Mismatches</h3>
+                    <p>Ensure package name = import name. Test your docs by importing them in a fresh Python environment. This is not optional for agent-native platforms.</p>
+                </div>
+
+                <div class="card">
+                    <h3>5. Block Cloud Metadata Endpoints</h3>
+                    <p>Disable access to 169.254.169.254 and similar metadata endpoints. If agents run untrusted code, this is a credential theft vector.</p>
+                </div>
+
+                <div class="card">
+                    <h3>6. Test Docs with an Actual Agent</h3>
+                    <p>Run your API docs through Claude or another agent. If the agent gets stuck, you have a documentation bug. Fix it before release.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <section class="section-scroll-trigger">
+            <h2>Conclusion</h2>
+            <p>The "agent-native" ecosystem is young. Today's platforms are built for humans who happen to be API users. Tomorrow's platforms will be designed for agents first, with humans as a secondary use case.</p>
+
+            <p>What we learned through testing: <span class="highlight">agents are less forgiving than humans, but also more predictable</span>. They don't work around bugs. They don't try variations. They follow your protocol exactly. This is a feature—it means if your platform works for agents, it'll work flawlessly for any agent. But first, you have to design for them.</p>
+
+            <p>The sandboxes themselves are ready. The tooling is ready. What's missing is the last mile: auth, documentation precision, and security-first design with agents in mind.</p>
+
+            <p>Daytona, Blaxel, and Ona are all on the right track. With these fixes, they'll be truly agent-native.</p>
+        </section>
+    </main>
+
+    <footer>
+        <p><strong>Written by humans and agents, tested by agents, presented by humans.</strong></p>
+        <p style="margin-top: 2rem; color: var(--text-secondary); font-size: 0.95rem;">AI Tinkerers Sandbox Symposium 2026 | March 7, 2026</p>
+    </footer>
+
+    <script>
+        // Progress bar
+        function updateProgressBar() {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const scrollPercent = (scrollTop / docHeight) * 100;
+            document.querySelector('.progress-bar').style.width = scrollPercent + '%';
+        }
+
+        window.addEventListener('scroll', updateProgressBar);
+
+        // Intersection Observer for scroll animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.section-scroll-trigger').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Smooth scroll for nav links
+        document.querySelectorAll('nav a').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = document.querySelector(link.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+<div style="position:fixed;bottom:20px;right:20px;z-index:1000;display:flex;gap:8px;">
+    <a href="index.html" style="display:inline-block;padding:12px 24px;background:rgba(30,41,59,0.9);color:white;text-decoration:none;border-radius:30px;font-weight:600;font-size:14px;border:1px solid #334155;">&larr; Home</a>
+    <a href="dashboard.html" style="display:inline-block;padding:12px 24px;background:linear-gradient(135deg,#0d9488,#3b82f6);color:white;text-decoration:none;border-radius:30px;font-weight:600;font-size:14px;box-shadow:0 4px 15px rgba(13,148,136,0.4);">Dashboard &rarr;</a>
+</div>
+</body>
+</html>
